@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF → Markdown (OCR nel browser)</title>
+  <meta name="description" content="Converte PDF scansionati in Markdown con OCR, interamente nel browser. Gratuito, nessun upload.">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // pdf.js recente usa Promise.withResolvers: polyfill per browser un po' più vecchi.
+    if (!Promise.withResolvers) {
+      Promise.withResolvers = function () {
+        let resolve, reject;
+        const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+        return { promise, resolve, reject };
+      };
+    }
+  </script>
+  <script type="importmap">
+  {
+    "imports": {
+      "pdfjs-dist": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs",
+      "tesseract.js": "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js",
+      "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.4/esm/browser.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="top">
+    <h1>PDF → Markdown</h1>
+    <p>Trascrizione OCR di libri scansionati, <strong>tutta nel tuo browser</strong>: i PDF non vengono caricati su nessun server e il servizio è gratuito.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="settings">
+      <h2>Impostazioni</h2>
+      <div class="grid">
+        <label>Testo del PDF
+          <select id="mode">
+            <option value="auto">Auto: usa il testo del PDF se affidabile</option>
+            <option value="ocr">Forza sempre l'OCR</option>
+          </select>
+        </label>
+        <label>Qualità OCR
+          <select id="quality">
+            <option value="standard">Standard (consigliata)</option>
+            <option value="best">Massima (più lenta, ~15 MB per lingua)</option>
+          </select>
+        </label>
+        <label>Layout pagina
+          <select id="psm">
+            <option value="3">Automatico (anche due colonne)</option>
+            <option value="4">Una colonna di testo</option>
+          </select>
+        </label>
+        <label>Motori OCR in parallelo
+          <select id="threads"></select>
+        </label>
+        <label>Suddivisione dei file
+          <select id="split">
+            <option value="outline">Per capitoli (segnalibri del PDF)</option>
+            <option value="blocks">A blocchi di pagine</option>
+            <option value="single">Un solo file per libro</option>
+          </select>
+        </label>
+        <label>Pagine per blocco
+          <input type="number" id="blockSize" value="25" min="5" max="200">
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="optHeaders" checked> Rimuovi testate, piè di pagina e numeri di pagina</label>
+        <label><input type="checkbox" id="optHyphen" checked> Ricomponi le parole spezzate a fine riga</label>
+        <label><input type="checkbox" id="optMerge" checked> Unisci i paragrafi spezzati a metà frase</label>
+        <label><input type="checkbox" id="optFlag" checked> Segnala nel testo le pagine con OCR dubbio</label>
+      </div>
+      <p class="hint">Le impostazioni di pulizia e suddivisione si applicano al momento del download: puoi cambiarle senza rifare l'OCR.</p>
+    </section>
+
+    <section class="panel">
+      <div id="drop" class="drop" tabindex="0">
+        <p><strong>Trascina qui i PDF</strong> oppure <button type="button" id="pick" class="link">scegli i file</button></p>
+        <p class="hint">Puoi aggiungerne più di uno. L'OCR di un libro da 500 pagine richiede in genere 15-40 minuti: tieni la scheda aperta e visibile.</p>
+        <input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+      <div class="bulk" id="bulk" hidden>
+        <button type="button" id="runAll" class="primary">Avvia tutta la coda</button>
+        <button type="button" id="stopAll">Ferma</button>
+        <button type="button" id="zipAll">Scarica tutto (ZIP)</button>
+      </div>
+    </section>
+
+    <section id="books"></section>
+
+    <section class="panel" id="logPanel" hidden>
+      <h2>Registro</h2>
+      <pre id="log"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <p>Motori: <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> per leggere i PDF, <a href="https://github.com/naptha/tesseract.js">Tesseract.js</a> per l'OCR, <a href="https://github.com/101arrowz/fflate">fflate</a> per gli ZIP. I risultati intermedi restano nella memoria locale del browser (IndexedDB) per poter riprendere dopo una chiusura.</p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
